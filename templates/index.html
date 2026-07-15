@@ -1,0 +1,153 @@
+{% block page_root %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Short links with useful analytics and no visitor fingerprinting.">
+  <title>Chirp Links · Short links, clear signals</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false}'>
+</head>
+<body>
+  <header class="site-header wrap">
+    <a class="brand" href="/" aria-label="Chirp Links home">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i></span>
+      <span>Chirp <strong>Links</strong></span>
+    </a>
+    <div class="header-meta">
+      <span class="privacy-dot"></span>
+      Aggregate analytics only
+      <a href="https://lbliii.github.io/chirp/">Built with Chirp ↗</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="intro">
+      <div>
+        <p class="eyebrow">Your routing desk</p>
+        <h1>Short links.<br><em>Clear signals.</em></h1>
+      </div>
+      <p class="lede">Create memorable routes, keep destinations flexible, and understand traffic without storing raw IP addresses or building visitor profiles.</p>
+    </section>
+
+    {% block notice %}
+    <div id="notice" class="notice{% if not notice %} is-empty{% endif %}" role="status" aria-live="polite">{{ notice }}</div>
+    {% endblock %}
+
+    {% block owner %}
+    <section id="owner" class="owner-strip">
+      {% if admin %}
+      <details class="create-panel">
+        <summary><span>＋ New short link</span><small>Owner controls unlocked</small></summary>
+        <form method="post" action="/admin/links" hx-post="/admin/links" hx-target="#link-list" hx-swap="outerHTML" class="link-form">
+          {{ csrf_field() }}
+          <label>Label<input name="label" maxlength="80" placeholder="Summer launch" required></label>
+          <label>Short slug<div class="slug-input"><span>/</span><input name="slug" maxlength="48" pattern="[a-z0-9][a-z0-9-]{1,47}" placeholder="summer" required></div></label>
+          <label class="wide">Destination<input name="destination" type="url" maxlength="2048" placeholder="https://example.com/campaign?utm_source=links" required></label>
+          <label>Expiration <small>optional</small><input name="expires" type="date"></label>
+          <div class="form-action"><button class="button primary">Create link <span>→</span></button></div>
+        </form>
+        <form method="post" action="/admin/logout" hx-post="/admin/logout" hx-target="#link-list" hx-swap="outerHTML" class="lock-form">
+          {{ csrf_field() }}<button>Lock owner controls</button>
+        </form>
+      </details>
+      {% else %}
+      <details class="owner-login">
+        <summary><span>Owner access</span><small>Create and manage links</small></summary>
+        <form method="post" action="/admin/login" hx-post="/admin/login" hx-target="#link-list" hx-swap="outerHTML">
+          {{ csrf_field() }}
+          <label for="token">Owner token</label>
+          <div class="login-row"><input id="token" type="password" name="token" autocomplete="current-password" required><button class="button primary">Unlock</button></div>
+        </form>
+      </details>
+      {% endif %}
+    </section>
+    {% endblock %}
+
+    <section class="workspace">
+      {% block link_list %}
+      <section id="link-list" class="link-ledger" aria-label="Short links">
+        <header class="panel-heading">
+          <div><p>Route ledger</p><h2>{{ links | length }} live route{% if links | length != 1 %}s{% endif %}</h2></div>
+          <span>Updated live</span>
+        </header>
+        {% if links %}
+        <div class="link-rows">
+          {% for link in links %}
+          <article class="link-row{% if selected and selected.id == link.id %} selected{% endif %}{% if not link.enabled %} disabled{% endif %}">
+            <a class="link-select" href="/?link={{ link.slug }}" hx-get="/?link={{ link.slug }}" hx-target="#link-list" hx-swap="outerHTML" hx-push-url="true">
+              <span class="route-state" aria-label="{% if link.enabled %}active{% else %}disabled{% endif %}"></span>
+              <span class="link-main"><strong>{{ link.label }}</strong><code>/{{ link.slug }}</code></span>
+              <span class="link-count"><strong>{{ link.click_count }}</strong><small>click{% if link.click_count != 1 %}s{% endif %}</small></span>
+            </a>
+            {% if admin %}
+            <details class="link-editor">
+              <summary aria-label="Manage {{ link.label }}">•••</summary>
+              <form method="post" action="/admin/links/{{ link.id }}/edit" hx-post="/admin/links/{{ link.id }}/edit" hx-target="#link-list" hx-swap="outerHTML" class="edit-form">
+                {{ csrf_field() }}<input type="hidden" name="current_slug" value="{{ link.slug }}">
+                <label>Label<input name="label" maxlength="80" value="{{ link.label }}" required></label>
+                <label>Destination<input name="destination" type="url" maxlength="2048" value="{{ link.destination }}" required></label>
+                <label>Expiration<input name="expires" type="date" value="{% if link.expires_at %}{{ link.expires_at[:10] }}{% endif %}"></label>
+                <button class="button secondary">Save destination</button>
+              </form>
+              <div class="row-actions">
+                <form method="post" action="/admin/links/{{ link.id }}/toggle" hx-post="/admin/links/{{ link.id }}/toggle" hx-target="#link-list" hx-swap="outerHTML">
+                  {{ csrf_field() }}<input type="hidden" name="current_slug" value="{{ link.slug }}"><button>{% if link.enabled %}Disable{% else %}Enable{% endif %}</button>
+                </form>
+                <form method="post" action="/admin/links/{{ link.id }}/delete" hx-post="/admin/links/{{ link.id }}/delete" hx-target="#link-list" hx-swap="outerHTML">
+                  {{ csrf_field() }}<button class="danger">Delete</button>
+                </form>
+              </div>
+            </details>
+            {% endif %}
+          </article>
+          {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state"><span>↗</span><h2>No routes yet</h2><p>Unlock owner controls and create the first short link.</p></div>
+        {% endif %}
+      </section>
+      {% endblock %}
+
+      {% block analytics %}
+      <aside id="analytics" class="analytics" aria-label="Aggregate analytics">
+        {% if selected %}
+        <header class="panel-heading analytics-heading">
+          <div><p>Signal report</p><h2>/{{ selected.slug }}</h2></div>
+          <a href="/{{ selected.slug }}" aria-label="Open {{ selected.label }}">Open ↗</a>
+        </header>
+        <div class="destination"><span>Routes to</span><strong>{{ selected.destination }}</strong></div>
+        <div class="metric-hero"><strong>{{ selected.click_count }}</strong><span>total clicks<br><small>No raw IPs stored</small></span></div>
+
+        <section class="breakdown">
+          <h3>Traffic by day</h3>
+          {% if analytics.days %}
+          <div class="bars">
+            {% for item in analytics.days %}<div><span>{{ item.label }}</span><progress max="{{ selected.click_count }}" value="{{ item.clicks }}">{{ item.clicks }}</progress><strong>{{ item.clicks }}</strong></div>{% endfor %}
+          </div>
+          {% else %}<p class="quiet">Follow this link to start its aggregate history.</p>{% endif %}
+        </section>
+
+        <div class="split-breakdown">
+          <section class="breakdown"><h3>Referrers</h3>{% if analytics.referrers %}<ul>{% for item in analytics.referrers %}<li><span>{{ item.label }}</span><strong>{{ item.clicks }}</strong></li>{% endfor %}</ul>{% else %}<p class="quiet">No referrer signals yet.</p>{% endif %}</section>
+          <section class="breakdown"><h3>Devices</h3>{% if analytics.agents %}<ul>{% for item in analytics.agents %}<li><span>{{ item.label }}</span><strong>{{ item.clicks }}</strong></li>{% endfor %}</ul>{% else %}<p class="quiet">No device signals yet.</p>{% endif %}</section>
+        </div>
+        {% else %}
+        <div class="empty-state"><span>⌁</span><h2>Select a route</h2><p>Aggregate traffic signals will appear here.</p></div>
+        {% endif %}
+      </aside>
+      {% endblock %}
+    </section>
+
+    <section class="privacy-note">
+      <span aria-hidden="true">◎</span>
+      <div><strong>Useful, deliberately bounded analytics.</strong><p>Chirp Links records the day, referrer host, and a broad device class. It never stores raw IP addresses, cookies, or cross-link visitor identifiers.</p></div>
+    </section>
+  </main>
+
+  <footer class="wrap"><span>Chirp Links</span><p>One service. One database. Zero-input deploy.</p><a href="https://github.com/lbliii/chirp-links">Source & support ↗</a></footer>
+</body>
+</html>
+{% endblock %}

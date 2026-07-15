@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img">
+  <title>Chirp Links chain mark</title>
+  <rect width="64" height="64" rx="16" fill="#18211d"/>
+  <g fill="none" stroke="#b7f34a" stroke-width="7" stroke-linecap="round">
+    <path d="M28 39l-4 4a10 10 0 01-14-14l8-8a10 10 0 0114 0"/>
+    <path d="M36 25l4-4a10 10 0 0114 14l-8 8a10 10 0 01-14 0"/>
+    <path d="M24 40l16-16"/>
+  </g>
+</svg>

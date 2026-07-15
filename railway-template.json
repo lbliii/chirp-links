@@ -1,0 +1,77 @@
+{
+  "$schema": "https://raw.githubusercontent.com/lbliii/chirp-railway-catalog/main/schema/template-manifest.schema.json",
+  "schema_version": 1,
+  "template": {
+    "slug": "chirp-links",
+    "title": "Short Links & Analytics — Chirp + PostgreSQL",
+    "repository": "https://github.com/lbliii/chirp-links",
+    "ref": "v0.1.0",
+    "python": "3.14",
+    "chirp_spec": ">=0.10,<0.11",
+    "chirp_locked": "0.10.2",
+    "start_command": "python app.py",
+    "health_path": "/ready",
+    "owner": "lbliii",
+    "support_url": "https://github.com/lbliii/chirp-links/issues",
+    "status": "draft",
+    "public_url": null,
+    "demo_url": null,
+    "last_successful_smoke": null,
+    "services": ["web", "postgres"],
+    "variables": [
+      {"name": "PORT", "source": "railway", "secret": false},
+      {"name": "DATABASE_URL", "source": "railway", "secret": true},
+      {"name": "CHIRP_ENV", "source": "template", "secret": false},
+      {"name": "CHIRP_SECRET_KEY", "source": "template", "secret": true},
+      {"name": "LINKS_ADMIN_TOKEN", "source": "template", "secret": true},
+      {"name": "RAILWAY_PUBLIC_DOMAIN", "source": "railway", "secret": false},
+      {"name": "CHIRP_SKIP_MIGRATIONS", "source": "template", "secret": false}
+    ]
+  },
+  "required_categories": ["asset", "form", "full-page", "health", "htmx", "oob", "readiness"],
+  "required_operations": ["deployment", "ejection", "restart", "rollback", "shutdown", "update"],
+  "checks": [
+    {
+      "id": "full-page",
+      "category": "full-page",
+      "path": "/",
+      "contains": ["Chirp Links", "Short links", "Chirp documentation", "No raw IPs stored"],
+      "extract": {"csrf": "name=\"_csrf_token\" value=\"([^\"]+)\""}
+    },
+    {
+      "id": "invalid-owner-token",
+      "category": "form",
+      "method": "POST",
+      "path": "/admin/login",
+      "request_headers": {"Content-Type": "application/x-www-form-urlencoded", "HX-Request": "true", "HX-Target": "link-list"},
+      "body": "token=not-the-owner&_csrf_token={{csrf}}",
+      "contains": ["owner token was not accepted", "hx-swap-oob"]
+    },
+    {
+      "id": "htmx-selection",
+      "category": "htmx",
+      "path": "/?link=railway",
+      "request_headers": {"HX-Request": "true", "HX-Target": "link-list"},
+      "contains": ["id=\"link-list\"", "id=\"analytics\"", "/railway", "hx-swap-oob"]
+    },
+    {
+      "id": "oob-analytics",
+      "category": "oob",
+      "path": "/?link=source",
+      "request_headers": {"HX-Request": "true", "HX-Target": "link-list"},
+      "contains": ["id=\"analytics\"", "/source", "hx-swap-oob"]
+    },
+    {
+      "id": "missing-link",
+      "category": "full-page",
+      "path": "/not-a-real-link",
+      "status": 404,
+      "contains": ["Short link not found"]
+    },
+    {"id": "asset", "category": "asset", "path": "/styles.css", "headers": {"content-type": "text/css"}, "contains": ["--signal:", "--blue:"]},
+    {"id": "favicon", "category": "asset", "path": "/favicon.svg", "headers": {"content-type": "image/svg+xml"}, "contains": ["Chirp Links chain mark"]},
+    {"id": "health", "category": "health", "path": "/health"},
+    {"id": "readiness", "category": "readiness", "path": "/ready"},
+    {"id": "readiness-head", "category": "readiness", "method": "HEAD", "path": "/ready"}
+  ]
+}
