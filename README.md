@@ -10,6 +10,9 @@ store raw IP addresses, cookies, or cross-link visitor identifiers.
 
 ## Deploy on Railway
 
+[Deploy Chirp Links](https://railway.com/deploy/chirp-links) with the public,
+zero-input template.
+
 The public Railway template provisions one `web` service and official Railway
 PostgreSQL. Deployment is zero-input: Railway generates `CHIRP_SECRET_KEY` and
 `LINKS_ADMIN_TOKEN`, then wires the private `${{Postgres.DATABASE_URL}}`
